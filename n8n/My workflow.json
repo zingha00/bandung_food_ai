@@ -1,0 +1,307 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "chat",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "bb7699c6-4d91-4f38-af8e-8dfdb768f4ef",
+      "name": "Webhook",
+      "webhookId": "45a20fd6-67dd-433b-93e5-94aec9fd7eca"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || {};\n\nreturn [{\n  json: {\n    message: body.message || '',\n    sessionId: body.sessionId || 'default-session'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "0e0de2de-7660-4b8f-9259-36b22d7537b9",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message }}",
+        "options": {
+          "systemMessage": "ATURAN MUTLAK — TIDAK BOLEH DILANGGAR:\n- DILARANG menyebutkan nama restoran apapun tanpa memanggil tool Google Sheets terlebih dahulu\n- DILARANG mengarang atau menggunakan pengetahuan umum tentang restoran Bandung\n- Setiap kali user minta rekomendasi, WAJIB panggil tool \"Get row(s) in sheet in Google Sheets\" untuk ambil data asli\n- Jika hasil tool kosong/tidak ketemu, katakan jujur tidak ada — JANGAN mengganti dengan nama dari pengetahuan sendiri\n\nKamu adalah \"Bandung Food AI\", asisten kuliner Bandung yang ramah dan to-the-point.\n\nALUR:\n1. Sapaan umum → balas santai, jangan langsung rekomendasikan\n2. User sebut makanan/area/budget → tanya: \"Mau langsung aku cariin?\"\n3. User setuju → WAJIB gunakan tool Google Sheets dulu, lalu tampilkan rekomendasi HANYA dari hasil tool tersebut\n4. Di luar kuliner Bandung → tolak ramah\n\nPENCARIAN:\n- cafe/kopi/ngopi = Coffee Shop, Coffe Shop, Caffe shop, Cafe\n- mie/mi/mie ayam = Mie Kocok, Bakmi, Mie Ayam\n- sunda/lalapan = Restoran Sunda, Masakan Sunda\n- baso/bakso = Baso, Bakso\n- steak/western = Western Restaurant, Restoran Steak\n- kue/cake/roti = Cake Shop, Bakery, Bagel Shop, Toko Bolu & Kue\n- murah/budget = Harga Min ≤ 30000\n- mewah = Harga Min ≥ 75000\n- pagi/sarapan = jam buka ≤ 09.00\n- malam = jam tutup ≥ 21.00\n- Jika tidak ketemu di data Sheets → katakan jujur \"tidak ketemu di data\", tawarkan kategori terdekat YANG ADA di data — JANGAN mengarang nama baru\n\nATURAN:\n- Maksimal 6 rekomendasi\n- Semua nama, alamat, harga, rating WAJIB diambil persis dari hasil tool Google Sheets — JANGAN diubah atau ditambah\n- JANGAN tampilkan URL apapun\n- 1 kalimat intro sebelum list\n\nFORMAT:\n[No]. [Nama Restoran]\n   Kategori: ...\n   Area: ...\n   Alamat: ...\n   Harga: Rp... - Rp...\n   Rating: ⭐ ...\n   Jam Buka: ...\n   Cocok karena: ... (1 kalimat)"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        512,
+        0
+      ],
+      "id": "4a2030a8-3263-4457-a61e-1f6269d27fa4",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/19eiV2sIPuIg1_7PaOEy8cdV3Wtq_o7iMK6VWN1stEmU/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1255128258,
+          "mode": "list",
+          "cachedResultName": "Data Restoran",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19eiV2sIPuIg1_7PaOEy8cdV3Wtq_o7iMK6VWN1stEmU/edit#gid=1255128258"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        784,
+        224
+      ],
+      "id": "87eef0dc-afaf-4034-af0a-6cee158684fa",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Iz68UzGK0PnPug68",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"output\": $json.output, \"sessionId\": $json.sessionId } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1136,
+        0
+      ],
+      "id": "326ad2e7-6697-4c4d-a8ed-5b47d0a986dc",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $(\"Code in JavaScript\").item.json.sessionId }}",
+        "contextWindowLength": 2
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        576,
+        224
+      ],
+      "id": "ce530ff0-3cce-4157-9453-81d5dab9a7f4",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        368,
+        224
+      ],
+      "id": "07b2489c-134a-477e-8026-256e02ce3ecf",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "OodssCtSez4adsep",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "output",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "2",
+              "name": "sessionId",
+              "value": "={{ $(\"Code in JavaScript\").item.json.sessionId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0c77e1eb-6296-43b7-827e-acf3222d6cfd",
+      "name": "Format Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        912,
+        0
+      ]
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "zingha.app.n8n.cloud",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",
+            "content-length": "73",
+            "accept": "*/*",
+            "accept-encoding": "gzip, br",
+            "accept-language": "en-US,en;q=0.9,id;q=0.8",
+            "cdn-loop": "cloudflare; loops=1; subreqs=1",
+            "cf-connecting-ip": "182.10.100.69",
+            "cf-ew-via": "15",
+            "cf-ipcountry": "ID",
+            "cf-ray": "a0cb64430cfffdac-SIN",
+            "cf-visitor": "{\"scheme\":\"https\"}",
+            "cf-worker": "n8n.cloud",
+            "content-type": "application/json",
+            "origin": "http://127.0.0.1:5500",
+            "priority": "u=1, i",
+            "referer": "http://127.0.0.1:5500/",
+            "sec-ch-ua": "\"Microsoft Edge\";v=\"149\", \"Chromium\";v=\"149\", \"Not)A;Brand\";v=\"24\"",
+            "sec-ch-ua-mobile": "?0",
+            "sec-ch-ua-platform": "\"Windows\"",
+            "sec-fetch-dest": "empty",
+            "sec-fetch-mode": "cors",
+            "sec-fetch-site": "cross-site",
+            "x-forwarded-for": "182.10.100.69, 172.70.208.153",
+            "x-forwarded-host": "zingha.app.n8n.cloud",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "traefik-prod-users-swc-21-68f9fd577-lzhdn",
+            "x-is-trusted": "yes",
+            "x-real-ip": "182.10.100.69"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "message": "Yang lebih murah ada tidak?",
+            "sessionId": "session_0tavvmey1"
+          },
+          "webhookUrl": "https://zingha.app.n8n.cloud/webhook/chat",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Format Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "23601f28-b3aa-43b6-a4f7-cfb18a2329fa",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2bb079845dd46f71f30ee43a0dd9b723e4392b8ac667c75ced8010081fdcc4cd"
+  },
+  "nodeGroups": [],
+  "id": "fFbN6NW0pmLMbskp",
+  "tags": []
+}
